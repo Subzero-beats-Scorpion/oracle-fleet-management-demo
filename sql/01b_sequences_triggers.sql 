@@ -1,0 +1,39 @@
+-- Drop trigger if exists
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TRIGGER cars_bir';
+EXCEPTION
+    WHEN OTHERS THEN
+        NULL;
+END;
+/
+
+-- Drop sequence if exists
+BEGIN
+    EXECUTE IMMEDIATE 'DROP SEQUENCE cars_seq';
+EXCEPTION
+    WHEN OTHERS THEN
+        NULL;
+END;
+/
+
+-- Create sequence starting from the next available ID
+DECLARE
+    l_start NUMBER;
+BEGIN
+    SELECT NVL(MAX(id), 0) + 1
+    INTO l_start
+    FROM cars;
+
+    EXECUTE IMMEDIATE 'CREATE SEQUENCE cars_seq START WITH ' || l_start || ' INCREMENT BY 1';
+END;
+/
+
+-- Create trigger to auto-populate ID before insert
+CREATE OR REPLACE TRIGGER cars_bir
+BEFORE INSERT ON cars
+FOR EACH ROW
+WHEN (NEW.id IS NULL)
+BEGIN
+    :NEW.id := cars_seq.NEXTVAL;
+END;
+/
